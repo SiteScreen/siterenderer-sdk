@@ -1,0 +1,24 @@
+{
+  "name": "sitescreen/siterenderer",
+  "description": "Official PHP SDK for SiteScreen Renderer API",
+  "type": "library",
+  "version": "1.0.0",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.2",
+    "ext-json": "*",
+    "guzzlehttp/guzzle": "^7.8"
+  },
+  "autoload": {
+    "psr-4": {
+      "SiteScreen\\SiteRenderer\\": "src/"
+    }
+  },
+  "authors": [
+    {
+      "name": "SiteScreen"
+    }
+  ],
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
