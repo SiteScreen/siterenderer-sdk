@@ -13,6 +13,8 @@ The SDK targets the production-style API exposed by `sitescreen-cluster`:
 - `GET /v1/reports/{jobId}`
 - `POST /v1/render/url`
 - `POST /v1/render/url/wait`
+- `POST /v1/render/html`
+- `POST /v1/render/html/wait`
 - `GET /v1/render/jobs/{jobId}`
 
 Authentication uses only:
@@ -93,6 +95,37 @@ Supported URL render outputs in the current backend milestone:
 Document-style PDF supports header/footer templates, grayscale mode, text PDF mode,
 A4-oriented PDF options, and printer-like high-contrast background lightening.
 
+## HTML Rendering
+
+Raw HTML rendering uses the same render result schema and artifact handling as
+URL rendering. `baseUrl` is optional and is used by the browser layer to resolve
+relative CSS, image, font, and link URLs.
+
+```php
+use SiteScreen\SiteRenderer\DTO\ContentType;
+use SiteScreen\SiteRenderer\DTO\RenderHtmlWaitRequest;
+use SiteScreen\SiteRenderer\DTO\RenderLimits;
+use SiteScreen\SiteRenderer\DTO\RenderMode;
+
+$wait = $client->renderHtmlAndWait(new RenderHtmlWaitRequest(
+    html: '<!doctype html><html><body><h1>Invoice</h1></body></html>',
+    fullPage: true,
+    profile: 'desktop-chromium',
+    contentType: ContentType::PNG,
+    renderMode: RenderMode::PAGE,
+    limits: new RenderLimits(timeoutMs: 60_000, maxFullPageHeightPx: 20_000),
+    baseUrl: 'https://example.com/',
+    maxWaitMs: 180_000
+));
+
+$job = $wait->completed ? $wait->job : $client->getRenderJob($wait->jobId);
+$artifactUrl = $job?->result?->artifactUrl();
+```
+
+HTML input is currently limited by the public API to `2 MiB` before JSON
+overhead. Larger HTML documents should be published as URLs or split into a
+future upload-based render flow.
+
 ## Artifacts
 
 Render results and screening screenshots usually expose an R2 artifact URL:
@@ -110,8 +143,4 @@ results may contain `artifactBase64` instead of `artifact.url`.
 The following SDK surface is intentionally present but throws
 `NotImplementedYetException` until the backend milestone implements it again:
 
-- raw HTML rendering: `renderHtml()`;
-- raw HTML rendering with wait semantics: `renderHtmlAndWait()`;
 - document signature/seal block options.
-
-Use URL rendering endpoints for the current production tests.

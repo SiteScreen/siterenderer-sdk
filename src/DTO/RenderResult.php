@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SiteScreen\SiteRenderer\DTO;
 
 /**
- * Completed URL render payload.
+ * Completed render payload.
  */
 final class RenderResult
 {
@@ -19,6 +19,7 @@ final class RenderResult
         public readonly string $schemaVersion,
         public readonly string $jobId,
         public readonly string $url,
+        public readonly string $inputKind,
         public readonly string $profile,
         public readonly ContentType $contentType,
         public readonly RenderMode $renderMode,

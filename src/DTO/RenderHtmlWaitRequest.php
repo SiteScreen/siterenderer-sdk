@@ -14,13 +14,26 @@ final class RenderHtmlWaitRequest extends RenderHtmlRequest
     public function __construct(
         string $html,
         bool $fullPage = true,
-        string $preset = 'desktop',
+        string $profile = 'desktop-chromium',
         ContentType $contentType = ContentType::PNG,
+        RenderMode $renderMode = RenderMode::PAGE,
         ?PdfOptions $pdfOptions = null,
-        public readonly ?int $maxWaitMs = null,
-        ?DocumentOptions $documentOptions = null
+        ?DocumentOptions $documentOptions = null,
+        ?RenderLimits $limits = null,
+        ?string $baseUrl = null,
+        public readonly ?int $maxWaitMs = null
     ) {
-        parent::__construct($html, $fullPage, $preset, $contentType, $pdfOptions, $documentOptions);
+        parent::__construct(
+            $html,
+            $fullPage,
+            $profile,
+            $contentType,
+            $renderMode,
+            $pdfOptions,
+            $documentOptions,
+            $limits,
+            $baseUrl
+        );
         Assert::positiveInt($this->maxWaitMs, 'maxWaitMs');
     }
 

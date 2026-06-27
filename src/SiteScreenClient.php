@@ -30,7 +30,6 @@ use SiteScreen\SiteRenderer\DTO\ViewportPreset;
 use SiteScreen\SiteRenderer\DTO\WaitForRenderResult;
 use SiteScreen\SiteRenderer\DTO\WaitForScreeningResult;
 use SiteScreen\SiteRenderer\Exception\ApiException;
-use SiteScreen\SiteRenderer\Exception\NotImplementedYetException;
 use SiteScreen\SiteRenderer\Exception\TransportException;
 use SiteScreen\SiteRenderer\Exception\UnexpectedResponseException;
 use SiteScreen\SiteRenderer\Exception\ValidationException;
@@ -236,12 +235,34 @@ final class SiteScreenClient
 
     public function renderHtml(RenderHtmlRequest $request): JobAcceptedResponse
     {
-        throw new NotImplementedYetException('Raw HTML rendering is not implemented by the current backend milestone yet.');
+        $response = $this->request(
+            method: 'POST',
+            url: $this->apiUrl('/v1/render/html'),
+            jsonPayload: $request->toArray()
+        );
+        $this->ensureStatus($response, [200], 'Unexpected status for /v1/render/html.');
+
+        return $this->mapJobAcceptedResponse($this->decodeJsonObject($response['body']), $this->extractRouting($response['headers']));
     }
 
     public function renderHtmlAndWait(RenderHtmlWaitRequest $request): WaitForRenderResult
     {
-        throw new NotImplementedYetException('Raw HTML rendering with wait semantics is not implemented by the current backend milestone yet.');
+        $response = $this->request(
+            method: 'POST',
+            url: $this->apiUrl('/v1/render/html/wait'),
+            jsonPayload: $request->toArray()
+        );
+        $this->ensureStatus($response, [200, 202], 'Unexpected status for /v1/render/html/wait.');
+        $routing = $this->extractRouting($response['headers']);
+        $payload = $this->decodeJsonObject($response['body']);
+
+        if ($response['status'] === 202) {
+            $accepted = $this->mapJobAcceptedResponse($payload, $routing);
+
+            return WaitForRenderResult::queued($accepted->jobId, $routing);
+        }
+
+        return WaitForRenderResult::completed($this->mapRenderJobInfo($payload, $routing), $routing);
     }
 
     public function downloadFile(string $fileUrlOrPath): DownloadedFile
@@ -349,6 +370,7 @@ final class SiteScreenClient
             schemaVersion: $this->string($payload, 'schemaVersion'),
             jobId: $this->string($payload, 'jobId'),
             url: $this->string($payload, 'url'),
+            inputKind: $this->string($payload, 'inputKind'),
             profile: $this->string($payload, 'profile'),
             contentType: $contentType,
             renderMode: $renderMode,
