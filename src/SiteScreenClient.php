@@ -51,7 +51,7 @@ final class SiteScreenClient
     public function __construct(
         string $apiKey,
         string $apiBaseUrl = 'https://api.sitescreen.io',
-        string $cdnBaseUrl = 'https://sitescreen.r2.interdesk.dev',
+        string $cdnBaseUrl = 'https://cdn.sitescreen.io',
         private readonly ?ClientInterface $httpClient = null
     ) {
         $this->apiKey = Assert::nonEmptyString($apiKey, 'apiKey');

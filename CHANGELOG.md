@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Switched the default public artifact base URL to `https://cdn.sitescreen.io`.
+- Kept direct R2 URLs as an implementation detail owned by the SiteScreen cluster.
+
 ## 0.4.0
 
 - Added typed `AiVerdict` and `AiClassification` DTOs for the normalized multi-axis AI verdict schema.
