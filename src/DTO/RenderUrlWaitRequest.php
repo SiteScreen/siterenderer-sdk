@@ -14,12 +14,15 @@ final class RenderUrlWaitRequest extends RenderUrlRequest
     public function __construct(
         string $url,
         bool $fullPage = true,
-        string $preset = 'desktop',
+        string $profile = 'desktop-chromium',
         ContentType $contentType = ContentType::PNG,
+        RenderMode $renderMode = RenderMode::PAGE,
         ?PdfOptions $pdfOptions = null,
+        ?DocumentOptions $documentOptions = null,
+        ?RenderLimits $limits = null,
         public readonly ?int $maxWaitMs = null
     ) {
-        parent::__construct($url, $fullPage, $preset, $contentType, $pdfOptions);
+        parent::__construct($url, $fullPage, $profile, $contentType, $renderMode, $pdfOptions, $documentOptions, $limits);
         Assert::positiveInt($this->maxWaitMs, 'maxWaitMs');
     }
 

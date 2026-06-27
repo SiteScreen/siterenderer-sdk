@@ -16,7 +16,8 @@ class RenderHtmlRequest
         public readonly bool $fullPage = true,
         public readonly string $preset = 'desktop',
         public readonly ContentType $contentType = ContentType::PNG,
-        public readonly ?PdfOptions $pdfOptions = null
+        public readonly ?PdfOptions $pdfOptions = null,
+        public readonly ?DocumentOptions $documentOptions = null
     ) {
         Assert::nonEmptyString($this->html, 'html');
         Assert::nonEmptyString($this->preset, 'preset');
@@ -36,6 +37,9 @@ class RenderHtmlRequest
 
         if ($this->pdfOptions !== null) {
             $payload['pdfOptions'] = $this->pdfOptions->toArray();
+        }
+        if ($this->documentOptions !== null) {
+            $payload['documentOptions'] = $this->documentOptions->toArray();
         }
 
         return $payload;

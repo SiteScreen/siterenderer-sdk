@@ -17,9 +17,10 @@ final class RenderHtmlWaitRequest extends RenderHtmlRequest
         string $preset = 'desktop',
         ContentType $contentType = ContentType::PNG,
         ?PdfOptions $pdfOptions = null,
-        public readonly ?int $maxWaitMs = null
+        public readonly ?int $maxWaitMs = null,
+        ?DocumentOptions $documentOptions = null
     ) {
-        parent::__construct($html, $fullPage, $preset, $contentType, $pdfOptions);
+        parent::__construct($html, $fullPage, $preset, $contentType, $pdfOptions, $documentOptions);
         Assert::positiveInt($this->maxWaitMs, 'maxWaitMs');
     }
 

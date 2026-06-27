@@ -13,7 +13,7 @@ final class Assert
 {
     private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
-    private const FILE_NAME_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|pdf)$/i';
+    private const SAFE_FILE_NAME_PATTERN = '/^[A-Za-z0-9._-]+\.(png|jpe?g|pdf)$/i';
 
     private function __construct()
     {
@@ -91,9 +91,13 @@ final class Assert
     {
         $value = self::nonEmptyString($value, $field);
 
-        if (!preg_match(self::FILE_NAME_PATTERN, $value)) {
+        if (str_contains($value, '/') || str_contains($value, '\\')) {
+            throw new ValidationException(sprintf('Field "%s" must be a file name, not a path.', $field));
+        }
+
+        if (!preg_match(self::SAFE_FILE_NAME_PATTERN, $value)) {
             throw new ValidationException(
-                sprintf('Field "%s" must match <uuid>.(png|jpg|jpeg|pdf).', $field)
+                sprintf('Field "%s" must be a safe artifact file name ending with png, jpg, jpeg, or pdf.', $field)
             );
         }
 

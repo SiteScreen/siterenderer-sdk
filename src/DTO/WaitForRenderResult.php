@@ -8,30 +8,26 @@ use SiteScreen\SiteRenderer\Exception\ValidationException;
 use SiteScreen\SiteRenderer\Internal\Assert;
 
 /**
- * Union response for wait endpoints:
- * - queued (HTTP 202) with jobId only;
- * - completed (HTTP 200) with full JobInfo.
+ * Union response for render wait endpoints.
  */
 final class WaitForRenderResult
 {
     public function __construct(
         public readonly string $jobId,
         public readonly bool $completed,
-        public readonly ?JobInfo $job,
+        public readonly ?RenderJobInfo $job,
         public readonly RoutingInfo $routing
     ) {
         Assert::uuid($this->jobId, 'jobId');
 
         if ($this->completed && $this->job === null) {
-            throw new ValidationException('Completed wait result must include job details.');
+            throw new ValidationException('Completed render wait result must include job details.');
         }
-
         if (!$this->completed && $this->job !== null) {
-            throw new ValidationException('Queued wait result must not include completed job details.');
+            throw new ValidationException('Queued render wait result must not include job details.');
         }
-
         if ($this->job !== null && $this->job->jobId !== $this->jobId) {
-            throw new ValidationException('Job ID mismatch between wait result and job details.');
+            throw new ValidationException('Job ID mismatch between wait result and render job details.');
         }
     }
 
@@ -40,7 +36,7 @@ final class WaitForRenderResult
         return new self($jobId, false, null, $routing);
     }
 
-    public static function completed(JobInfo $job, RoutingInfo $routing): self
+    public static function completed(RenderJobInfo $job, RoutingInfo $routing): self
     {
         return new self($job->jobId, true, $job, $routing);
     }

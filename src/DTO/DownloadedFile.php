@@ -8,7 +8,7 @@ use SiteScreen\SiteRenderer\Exception\SiteScreenException;
 use SiteScreen\SiteRenderer\Internal\Assert;
 
 /**
- * Binary artifact downloaded from CDN/file endpoint.
+ * Binary artifact downloaded from public artifact storage.
  */
 final class DownloadedFile
 {
@@ -29,6 +29,11 @@ final class DownloadedFile
         $path = trim($path);
         if ($path === '') {
             throw new SiteScreenException('Target path must be a non-empty string.');
+        }
+
+        $dir = dirname($path);
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new SiteScreenException(sprintf('Failed to create target directory "%s".', $dir));
         }
 
         $bytes = @file_put_contents($path, $this->contents);

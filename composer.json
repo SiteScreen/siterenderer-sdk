@@ -1,8 +1,8 @@
 {
   "name": "sitescreen/siterenderer",
-  "description": "Official PHP SDK for SiteScreen Renderer API",
+  "description": "Official PHP SDK for the Rust-first SiteScreen website screening and rendering API",
   "type": "library",
-  "version": "1.0.0",
+  "version": "0.3.0",
   "license": "proprietary",
   "require": {
     "php": "^8.2",

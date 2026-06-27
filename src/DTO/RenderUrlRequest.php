@@ -14,12 +14,15 @@ class RenderUrlRequest
     public function __construct(
         public readonly string $url,
         public readonly bool $fullPage = true,
-        public readonly string $preset = 'desktop',
+        public readonly string $profile = 'desktop-chromium',
         public readonly ContentType $contentType = ContentType::PNG,
-        public readonly ?PdfOptions $pdfOptions = null
+        public readonly RenderMode $renderMode = RenderMode::PAGE,
+        public readonly ?PdfOptions $pdfOptions = null,
+        public readonly ?DocumentOptions $documentOptions = null,
+        public readonly ?RenderLimits $limits = null
     ) {
         Assert::httpUrl($this->url, 'url');
-        Assert::nonEmptyString($this->preset, 'preset');
+        Assert::nonEmptyString($this->profile, 'profile');
     }
 
     /**
@@ -29,13 +32,18 @@ class RenderUrlRequest
     {
         $payload = [
             'url' => $this->url,
+            'profile' => $this->profile,
             'fullPage' => $this->fullPage,
-            'preset' => $this->preset,
             'contentType' => $this->contentType->value,
+            'renderMode' => $this->renderMode->value,
+            'limits' => ($this->limits ?? new RenderLimits())->toArray(),
         ];
 
         if ($this->pdfOptions !== null) {
             $payload['pdfOptions'] = $this->pdfOptions->toArray();
+        }
+        if ($this->documentOptions !== null) {
+            $payload['documentOptions'] = $this->documentOptions->toArray();
         }
 
         return $payload;

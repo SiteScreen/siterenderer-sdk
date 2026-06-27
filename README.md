@@ -1,71 +1,117 @@
 # sitescreen/siterenderer
 
-`sitescreen/siterenderer` is a typed PHP SDK for the SiteScreen rendering API.
+PHP SDK for the current Rust-first SiteScreen public API.
 
-- Composer package name: `sitescreen/siterenderer`
-- Current package version: `1.0.0`
-- Transport: Guzzle HTTP client
-- Language level: PHP 8.2+
+The SDK targets the production-style API exposed by `sitescreen-cluster`:
 
-## Installation
+- `GET /health`
+- `GET /v1/me`
+- `GET /v1/render/presets`
+- `POST /v1/screen`
+- `POST /v1/screen/wait`
+- `GET /v1/jobs/{jobId}`
+- `GET /v1/reports/{jobId}`
+- `POST /v1/render/url`
+- `POST /v1/render/url/wait`
+- `GET /v1/render/jobs/{jobId}`
 
-```bash
-composer require sitescreen/siterenderer:^1.0
+Authentication uses only:
+
+```text
+Authorization: Bearer <api_key>
 ```
 
-## Quick Start
+`X-Api-Key` is intentionally not supported by the new backend.
+
+## Screening
 
 ```php
-<?php
-
-declare(strict_types=1);
-
-require __DIR__ . '/vendor/autoload.php';
-
-use SiteScreen\SiteRenderer\DTO\ContentType;
-use SiteScreen\SiteRenderer\DTO\RenderUrlWaitRequest;
+use SiteScreen\SiteRenderer\DTO\ScreenUrlWaitRequest;
+use SiteScreen\SiteRenderer\DTO\ScreeningLimits;
 use SiteScreen\SiteRenderer\SiteScreenClient;
 
 $client = new SiteScreenClient(
-    apiKey: 'YOUR_API_KEY',
-    apiBaseUrl: 'https://api.sitescreen.io',
-    cdnBaseUrl: 'https://cdn.sitescreen.io'
+    apiKey: getenv('SITESCREEN_API_KEY'),
+    apiBaseUrl: 'https://api.sitescreen.io'
 );
 
-$waitResult = $client->renderUrlAndWait(
-    new RenderUrlWaitRequest(
-        url: 'https://example.com',
-        contentType: ContentType::PNG,
-        maxWaitMs: 60_000
-    )
-);
+$result = $client->screenUrlAndWait(new ScreenUrlWaitRequest(
+    url: 'https://ddns.rs',
+    profile: 'desktop-chromium',
+    browser: true,
+    screenshot: true,
+    ai: true,
+    limits: new ScreeningLimits(timeoutMs: 45_000, maxRedirects: 12, maxTextChars: 30_000),
+    maxWaitMs: 180_000
+));
 
-if (!$waitResult->completed) {
-    echo "Queued job: {$waitResult->jobId}\n";
-    exit(0);
-}
-
-$file = $client->downloadFile($waitResult->job->fileUrl);
-$file->saveToPath(__DIR__ . '/result.png');
-
-echo "Rendered: {$file->fileName}\n";
+$job = $result->completed ? $result->job : $client->getScreeningJob($result->jobId);
+$report = $job?->report;
 ```
 
-## API Coverage
+For async flow:
 
-- `GET /health`
-- `GET /v1/presets`
-- `POST /v1/render/screenshot`
-- `POST /v1/render/wait/screenshot`
-- `POST /v1/render/html`
-- `POST /v1/render/wait/html`
-- `GET /v1/jobs/{id}`
-- `GET /files/{fileName}`
+```php
+$accepted = $client->screenUrl(new ScreenUrlRequest(url: 'https://ddns.rs'));
+$job = $client->getScreeningJob($accepted->jobId);
+```
 
-## Design Notes
+Completed screening reports contain raw arrays for `ruleVerdict`, `probe`, `browser`,
+`ai`, and `telemetry`. Keeping the report raw is deliberate while the screening
+schema is still evolving.
 
-- All public classes use `declare(strict_types=1);`.
-- DTO constructors are explicit and validate input.
-- Responses are mapped into strict DTOs and enums.
-- Non-2xx responses throw `ApiException`.
-- Transport-level failures throw `TransportException`.
+## URL Rendering
+
+```php
+use SiteScreen\SiteRenderer\DTO\ContentType;
+use SiteScreen\SiteRenderer\DTO\RenderLimits;
+use SiteScreen\SiteRenderer\DTO\RenderMode;
+use SiteScreen\SiteRenderer\DTO\RenderUrlWaitRequest;
+
+$wait = $client->renderUrlAndWait(new RenderUrlWaitRequest(
+    url: 'https://ddns.rs',
+    fullPage: true,
+    profile: 'desktop-chromium',
+    contentType: ContentType::PNG,
+    renderMode: RenderMode::PAGE,
+    limits: new RenderLimits(timeoutMs: 60_000, maxFullPageHeightPx: 20_000),
+    maxWaitMs: 180_000
+));
+
+$job = $wait->completed ? $wait->job : $client->getRenderJob($wait->jobId);
+$artifactUrl = $job?->result?->artifactUrl();
+```
+
+Supported URL render outputs in the current backend milestone:
+
+- viewport PNG: `contentType=png`, `fullPage=false`, `renderMode=page`;
+- full-page PNG: `contentType=png`, `fullPage=true`, `renderMode=page`;
+- full-page JPEG: `contentType=jpg`, `fullPage=true`, `renderMode=page`;
+- page PDF: `contentType=pdf`, `renderMode=page`;
+- document-style PDF: `contentType=pdf`, `renderMode=document`.
+
+Document-style PDF supports header/footer templates, grayscale mode, text PDF mode,
+A4-oriented PDF options, and printer-like high-contrast background lightening.
+
+## Artifacts
+
+Render results and screening screenshots usually expose an R2 artifact URL:
+
+```php
+$downloaded = $client->downloadFile($artifactUrl);
+$downloaded->saveToPath(__DIR__ . '/output/' . $downloaded->fileName);
+```
+
+If shard artifact upload is disabled or fails with inline fallback enabled, render
+results may contain `artifactBase64` instead of `artifact.url`.
+
+## Not Implemented Yet
+
+The following SDK surface is intentionally present but throws
+`NotImplementedYetException` until the backend milestone implements it again:
+
+- raw HTML rendering: `renderHtml()`;
+- raw HTML rendering with wait semantics: `renderHtmlAndWait()`;
+- document signature/seal block options.
+
+Use URL rendering endpoints for the current production tests.
