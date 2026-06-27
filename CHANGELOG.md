@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Added typed `AiVerdict` and `AiClassification` DTOs for the normalized multi-axis AI verdict schema.
+- Added `ScreeningJobInfo::aiVerdict()` and `ScreeningJobInfo::aiClassification()` helpers.
+- Kept the full screening report available as a raw array while the broader report schema continues to evolve.
+
 ## 0.3.0
 
 - Switched the client to the Rust-first SiteScreen API and `Authorization: Bearer` authentication.

@@ -62,6 +62,23 @@ Completed screening reports contain raw arrays for `ruleVerdict`, `probe`, `brow
 `ai`, and `telemetry`. Keeping the report raw is deliberate while the screening
 schema is still evolving.
 
+The AI verdict is also available through typed helpers:
+
+```php
+$ai = $job?->aiVerdict();
+$classification = $job?->aiClassification();
+
+echo $ai?->summary . PHP_EOL;
+echo $classification?->siteType . PHP_EOL;
+echo $classification?->primaryTopic . PHP_EOL;
+echo $classification?->contentLanguage . PHP_EOL;
+```
+
+`AiClassification` exposes grouping-friendly axes such as `accessState`,
+`siteType`, `primaryTopic`, `secondaryTopics`, `businessModel`, `audience`,
+`geoScope`, `contentLanguage`, `safetyRisk`, `sensitiveFlags`, and
+`normalizedTags`.
+
 ## URL Rendering
 
 ```php

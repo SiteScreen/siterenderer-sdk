@@ -25,4 +25,19 @@ final class ScreeningJobInfo
     ) {
         Assert::uuid($this->jobId, 'jobId');
     }
+
+    public function aiVerdict(): ?AiVerdict
+    {
+        $ai = $this->report['ai'] ?? null;
+        if (!is_array($ai)) {
+            return null;
+        }
+
+        return AiVerdict::fromArray($ai);
+    }
+
+    public function aiClassification(): ?AiClassification
+    {
+        return $this->aiVerdict()?->classification;
+    }
 }
