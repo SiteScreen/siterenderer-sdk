@@ -36,7 +36,7 @@ use SiteScreen\SiteRenderer\Exception\ValidationException;
 use SiteScreen\SiteRenderer\Internal\Assert;
 
 /**
- * Typed HTTP client for the Rust-first SiteScreen API.
+ * Typed HTTP client for the SiteScreen API.
  */
 final class SiteScreenClient
 {
@@ -107,7 +107,7 @@ final class SiteScreenClient
         $payload = $this->decodeJsonObject($response['body']);
         $presets = [];
         foreach ($payload as $name => $presetData) {
-            if (!is_string($name) || trim($name) === '') {
+            if (trim($name) === '') {
                 throw new UnexpectedResponseException('Preset name must be a non-empty string key.');
             }
             if (!is_array($presetData)) {
@@ -293,13 +293,6 @@ final class SiteScreenClient
         );
     }
 
-    public function downloadFileByName(string $fileName): DownloadedFile
-    {
-        $fileName = Assert::fileName($fileName, 'fileName');
-
-        return $this->downloadFile('/files/' . $fileName);
-    }
-
     /**
      * @param array<string, mixed> $payload
      */
@@ -408,11 +401,7 @@ final class SiteScreenClient
             return $this->cdnUrl($value);
         }
 
-        if (!str_contains($value, '/') && !str_contains($value, '\\')) {
-            return $this->cdnUrl('/files/' . Assert::fileName($value, 'fileName'));
-        }
-
-        throw new ValidationException('fileUrlOrPath must be an absolute URL, an absolute CDN path, or a safe file name.');
+        throw new ValidationException('fileUrlOrPath must be an absolute URL or an absolute CDN path.');
     }
 
     private function apiUrl(string $path): string
@@ -488,6 +477,8 @@ final class SiteScreenClient
     }
 
     /**
+     * @param array<string, mixed>|null $jsonPayload
+     * @param array<string, string> $extraHeaders
      * @return array{status:int,headers:array<string,list<string>>,body:string}
      */
     private function request(
@@ -602,6 +593,7 @@ final class SiteScreenClient
 
     /**
      * @param array<string, mixed> $payload
+     * @param array<string, mixed>|list<mixed> $default
      * @return array<string, mixed>|list<mixed>
      */
     private function array(array $payload, string $key, array $default): array

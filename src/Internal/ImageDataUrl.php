@@ -45,12 +45,12 @@ final class ImageDataUrl
         }
 
         $meta = @getimagesize($path);
-        if ($meta === false || !is_array($meta) || count($meta) < 3) {
+        if ($meta === false) {
             throw new ValidationException(sprintf('File "%s" is not a valid image.', $path));
         }
 
-        $width = (int) ($meta[0] ?? 0);
-        $height = (int) ($meta[1] ?? 0);
+        $width = (int) $meta[0];
+        $height = (int) $meta[1];
         if ($width < self::MIN_WIDTH || $height < self::MIN_HEIGHT) {
             throw new ValidationException(
                 sprintf('Image "%s" is too small (%dx%d).', $path, $width, $height)
@@ -62,7 +62,7 @@ final class ImageDataUrl
             );
         }
 
-        $mime = strtolower((string) ($meta['mime'] ?? ''));
+        $mime = strtolower($meta['mime']);
         if ($mime !== 'image/png' && $mime !== 'image/jpeg') {
             throw new ValidationException(
                 sprintf('Image "%s" must be PNG or JPEG.', $path)

@@ -1,9 +1,21 @@
 # Changelog
 
+## 2.0.0
+
+- Prepared the SDK for the public Packagist release that supersedes the earlier 1.x API.
+- Removed the manual Composer `version` field; release identity must come from git tags such as `v2.0.0`.
+- Changed the package license to MIT.
+- Added Packagist/GitHub metadata, development dependencies, PHPUnit configuration, PHPStan configuration, and SDK contract tests.
+- Updated artifact downloads for the current `https://cdn.sitescreen.io/a/<type>/<id>.<ext>` alias scheme.
+- Removed earlier bare file-name artifact downloads from the public SDK surface.
+- Marked API-deferred features as `NotImplementedYetException`: document `pdf:image` and document signature/seal blocks.
+- Aligned SDK-side validation with public API limits for render timeouts, full-page height, PDF scale, and credential-free URLs.
+- Removed DTOs from the earlier API surface.
+
 ## 0.4.1
 
 - Switched the default public artifact base URL to `https://cdn.sitescreen.io`.
-- Kept direct R2 URLs as an implementation detail owned by the SiteScreen cluster.
+- Kept provider-specific object storage URLs as implementation details.
 
 ## 0.4.0
 
@@ -13,13 +25,13 @@
 
 ## 0.3.0
 
-- Switched the client to the Rust-first SiteScreen API and `Authorization: Bearer` authentication.
+- Switched the client to the current SiteScreen API and `Authorization: Bearer` authentication.
 - Added full website screening methods for sync wait and async job polling.
 - Added URL render methods for viewport PNG, full-page PNG/JPEG, regular PDF and document-style PDF.
-- Added R2/public artifact URL download support with broader artifact file-name handling.
+- Added public artifact URL download support with broader artifact file-name handling.
 - Added typed DTOs for render results, artifacts, screening limits, render limits and API identity.
-- Marked raw HTML rendering methods and signature/seal blocks as `NotImplementedYetException` for the current backend milestone.
+- Added temporary `NotImplementedYetException` guards for API-deferred document signature/seal blocks.
 
 ## 1.0.0
 
-- Initial prototype release for the retired render-only API.
+- Initial prototype release for the earlier API.

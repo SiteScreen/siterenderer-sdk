@@ -58,6 +58,10 @@ final class Assert
             throw new ValidationException(sprintf('Field "%s" must include a host.', $field));
         }
 
+        if (($parts['user'] ?? '') !== '' || isset($parts['pass'])) {
+            throw new ValidationException(sprintf('Field "%s" must not include credentials.', $field));
+        }
+
         return $value;
     }
 

@@ -68,7 +68,11 @@ final class AiVerdict
 
     public function displayLanguage(): string
     {
-        return $this->classification?->contentLanguage ?? $this->language ?? 'unknown';
+        $classificationLanguage = $this->classification !== null
+            ? $this->classification->contentLanguage
+            : null;
+
+        return $classificationLanguage ?? $this->language ?? 'unknown';
     }
 
     /** @param array<string, mixed> $payload */

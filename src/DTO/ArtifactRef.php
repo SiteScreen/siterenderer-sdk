@@ -8,7 +8,7 @@ use SiteScreen\SiteRenderer\Exception\UnexpectedResponseException;
 use SiteScreen\SiteRenderer\Internal\Assert;
 
 /**
- * Persistent artifact uploaded by a shard, usually to R2/S3-compatible storage.
+ * Persistent artifact exposed by the SiteScreen API.
  */
 final class ArtifactRef
 {

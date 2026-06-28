@@ -1,8 +1,17 @@
 # sitescreen/siterenderer
 
-PHP SDK for the current Rust-first SiteScreen public API.
+PHP SDK for the current SiteScreen public API.
 
-The SDK targets the production-style API exposed by `sitescreen-cluster`:
+## Installation
+
+```bash
+composer require sitescreen/siterenderer:^2.0
+```
+
+The current SDK line targets `api.sitescreen.io`. It is not API-compatible with
+the earlier 1.x API.
+
+The SDK targets the public SiteScreen HTTP API:
 
 - `GET /health`
 - `GET /v1/me`
@@ -23,7 +32,10 @@ Authentication uses only:
 Authorization: Bearer <api_key>
 ```
 
-`X-Api-Key` is intentionally not supported by the new backend.
+`X-Api-Key` is not supported by the current API.
+
+Target URLs and `baseUrl` values must use `http` or `https`, include a host, and
+must not contain URL credentials.
 
 ## Screening
 
@@ -38,7 +50,7 @@ $client = new SiteScreenClient(
 );
 
 $result = $client->screenUrlAndWait(new ScreenUrlWaitRequest(
-    url: 'https://ddns.rs',
+    url: 'https://example.com',
     profile: 'desktop-chromium',
     browser: true,
     screenshot: true,
@@ -54,7 +66,7 @@ $report = $job?->report;
 For async flow:
 
 ```php
-$accepted = $client->screenUrl(new ScreenUrlRequest(url: 'https://ddns.rs'));
+$accepted = $client->screenUrl(new ScreenUrlRequest(url: 'https://example.com'));
 $job = $client->getScreeningJob($accepted->jobId);
 ```
 
@@ -88,7 +100,7 @@ use SiteScreen\SiteRenderer\DTO\RenderMode;
 use SiteScreen\SiteRenderer\DTO\RenderUrlWaitRequest;
 
 $wait = $client->renderUrlAndWait(new RenderUrlWaitRequest(
-    url: 'https://ddns.rs',
+    url: 'https://example.com',
     fullPage: true,
     profile: 'desktop-chromium',
     contentType: ContentType::PNG,
@@ -101,7 +113,7 @@ $job = $wait->completed ? $wait->job : $client->getRenderJob($wait->jobId);
 $artifactUrl = $job?->result?->artifactUrl();
 ```
 
-Supported URL render outputs in the current backend milestone:
+Supported URL render outputs in the current API version:
 
 - viewport PNG: `contentType=png`, `fullPage=false`, `renderMode=page`;
 - full-page PNG: `contentType=png`, `fullPage=true`, `renderMode=page`;
@@ -111,6 +123,14 @@ Supported URL render outputs in the current backend milestone:
 
 Document-style PDF supports header/footer templates, grayscale mode, text PDF mode,
 A4-oriented PDF options, and printer-like high-contrast background lightening.
+
+Current document-mode limitations:
+
+- `DocumentPdfMode::IMAGE` / `pdf:image` is intentionally exposed as a future SDK
+  option but throws `NotImplementedYetException` until the API supports it.
+- `DocumentSignatureBlockOptions` validates prepared PNG/JPEG `data:image`
+  payloads, but using it in `DocumentOptions` throws `NotImplementedYetException`
+  until signature/seal rendering is available in the API.
 
 ## HTML Rendering
 
@@ -145,19 +165,53 @@ future upload-based render flow.
 
 ## Artifacts
 
-Render results and screening screenshots usually expose an R2 artifact URL:
+Render results and screening screenshots usually expose a CDN-facing artifact
+alias:
 
 ```php
 $downloaded = $client->downloadFile($artifactUrl);
 $downloaded->saveToPath(__DIR__ . '/output/' . $downloaded->fileName);
 ```
 
-If shard artifact upload is disabled or fails with inline fallback enabled, render
+Artifact URLs have the form:
+
+```text
+https://cdn.sitescreen.io/a/<type>/<id>.<ext>
+```
+
+Provider-specific object storage URLs are implementation details and should not
+be stored as the public artifact contract.
+
+If remote artifact storage is unavailable and inline fallback is enabled, render
 results may contain `artifactBase64` instead of `artifact.url`.
+
+The `/files/<name>` endpoint is not part of the 2.x SDK surface. Pass the full
+artifact URL returned by the API.
 
 ## Not Implemented Yet
 
 The following SDK surface is intentionally present but throws
-`NotImplementedYetException` until the backend milestone implements it again:
+`NotImplementedYetException` until the API supports it:
 
+- document `pdf:image` rasterized PDF mode;
 - document signature/seal block options.
+
+## Development
+
+Do not run PHP or Composer directly on the host. Use a container:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app composer:2 composer validate --no-check-publish
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli sh -lc 'find src tests -name "*.php" -print0 | xargs -0 -n1 php -l'
+```
+
+For the full dev check, install dependencies inside a temporary container copy so
+`vendor/` and `composer.lock` are not written into the library repo:
+
+```bash
+docker run --rm -v "$PWD":/src -w /tmp composer:2 sh -lc 'mkdir -p /app && cp -a /src/. /app && cd /app && composer install && composer test && composer analyse'
+```
+
+## License
+
+The SiteScreen PHP SDK is released under the MIT License.

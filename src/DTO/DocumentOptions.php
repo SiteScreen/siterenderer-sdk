@@ -30,6 +30,10 @@ final class DocumentOptions
      */
     public function toArray(): array
     {
+        if ($this->pdfMode === DocumentPdfMode::IMAGE) {
+            throw new NotImplementedYetException('Document pdf:image mode is not supported by the current API yet.');
+        }
+
         $out = [
             'colorMode' => $this->colorMode->value,
             'pdfMode' => $this->pdfMode->value,
@@ -44,7 +48,7 @@ final class DocumentOptions
             $out['footerTemplate'] = trim($this->footerTemplate);
         }
         if ($this->signatureBlock !== null) {
-            throw new NotImplementedYetException('Document signature/seal block is not implemented by the current backend yet.');
+            throw new NotImplementedYetException('Document signature/seal block is not supported by the current API yet.');
         }
 
         return $out;

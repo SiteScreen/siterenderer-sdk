@@ -1,17 +1,35 @@
 {
   "name": "sitescreen/siterenderer",
-  "description": "Official PHP SDK for the Rust-first SiteScreen website screening and rendering API",
+  "description": "Official PHP SDK for the SiteScreen website screening and rendering API",
   "type": "library",
-  "version": "0.4.1",
-  "license": "proprietary",
+  "homepage": "https://sitescreen.io",
+  "license": "MIT",
+  "keywords": [
+    "sitescreen",
+    "website-screening",
+    "screenshots",
+    "html-rendering",
+    "pdf-rendering",
+    "browser-automation",
+    "ai-classification"
+  ],
   "require": {
     "php": "^8.2",
     "ext-json": "*",
     "guzzlehttp/guzzle": "^7.8"
   },
+  "require-dev": {
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^11.5"
+  },
   "autoload": {
     "psr-4": {
       "SiteScreen\\SiteRenderer\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "SiteScreen\\SiteRenderer\\Tests\\": "tests/"
     }
   },
   "authors": [
@@ -19,6 +37,23 @@
       "name": "SiteScreen"
     }
   ],
+  "support": {
+    "issues": "https://github.com/SiteScreen/siterenderer-sdk/issues",
+    "source": "https://github.com/SiteScreen/siterenderer-sdk",
+    "docs": "https://github.com/SiteScreen/siterenderer-sdk#readme"
+  },
+  "scripts": {
+    "test": "phpunit --colors=always",
+    "analyse": "phpstan analyse --no-progress"
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "2.0-dev"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  },
   "minimum-stability": "stable",
   "prefer-stable": true
 }
