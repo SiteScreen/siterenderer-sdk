@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Added typed `getAccount()` support for `GET /v1/account`.
+- Added account, billing, point pricing, usage overview, and capability DTOs.
+- Documented point-based billing behavior and HTTP `402 Payment Required` for insufficient balances.
+
 ## 2.0.0
 
 - Prepared the SDK for the public Packagist release that supersedes the earlier 1.x API.

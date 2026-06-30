@@ -7,6 +7,13 @@ namespace SiteScreen\SiteRenderer;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
+use SiteScreen\SiteRenderer\DTO\AccountApiKey;
+use SiteScreen\SiteRenderer\DTO\AccountBilling;
+use SiteScreen\SiteRenderer\DTO\AccountCapabilities;
+use SiteScreen\SiteRenderer\DTO\AccountPricing;
+use SiteScreen\SiteRenderer\DTO\AccountResponse;
+use SiteScreen\SiteRenderer\DTO\AccountUsageBucket;
+use SiteScreen\SiteRenderer\DTO\AccountUsageOverview;
 use SiteScreen\SiteRenderer\DTO\ApiIdentity;
 use SiteScreen\SiteRenderer\DTO\ArtifactRef;
 use SiteScreen\SiteRenderer\DTO\ContentType;
@@ -96,6 +103,17 @@ final class SiteScreenClient
             scopes: $scopes,
             admin: $this->bool($payload, 'admin', false),
             raw: $payload
+        );
+    }
+
+    public function getAccount(): AccountResponse
+    {
+        $response = $this->request('GET', $this->apiUrl('/v1/account'));
+        $this->ensureStatus($response, [200], 'Unexpected status for /v1/account.');
+
+        return $this->mapAccountResponse(
+            $this->decodeJsonObject($response['body']),
+            $this->extractRouting($response['headers'])
         );
     }
 
@@ -379,6 +397,88 @@ final class SiteScreenClient
     /**
      * @param array<string, mixed> $payload
      */
+    private function mapAccountResponse(array $payload, RoutingInfo $routing): AccountResponse
+    {
+        $apiKeyRaw = $this->array($payload, 'apiKey', []);
+        $ownerRaw = $this->array($payload, 'owner', []);
+        $billingRaw = $this->array($payload, 'billing', []);
+        $usageRaw = $this->array($payload, 'usage', []);
+        $capabilitiesRaw = $this->array($payload, 'capabilities', []);
+        $pricingRaw = $this->array($billingRaw, 'pricing', []);
+
+        return new AccountResponse(
+            ok: $this->bool($payload, 'ok', false),
+            apiKey: new AccountApiKey(
+                id: $this->string($apiKeyRaw, 'id'),
+                name: $this->string($apiKeyRaw, 'name'),
+                prefix: $this->string($apiKeyRaw, 'prefix'),
+                scopes: $this->stringList($apiKeyRaw, 'scopes'),
+                admin: $this->bool($apiKeyRaw, 'admin', false)
+            ),
+            ownerId: $this->string($ownerRaw, 'id'),
+            billing: new AccountBilling(
+                enabled: $this->bool($billingRaw, 'enabled', false),
+                accountId: $this->string($billingRaw, 'accountId'),
+                planId: $this->string($billingRaw, 'planId'),
+                status: $this->string($billingRaw, 'status'),
+                currency: $this->string($billingRaw, 'currency'),
+                creditLimitPoints: $this->int($billingRaw, 'creditLimitPoints'),
+                balancePoints: $this->int($billingRaw, 'balancePoints'),
+                remainingPoints: $this->int($billingRaw, 'remainingPoints'),
+                spentPoints: $this->int($billingRaw, 'spentPoints'),
+                refundedPoints: $this->int($billingRaw, 'refundedPoints'),
+                updatedAtMs: $this->nullableInt($billingRaw, 'updatedAtMs'),
+                pricing: new AccountPricing(
+                    screenPoints: $this->int($pricingRaw, 'screenPoints'),
+                    renderPoints: $this->int($pricingRaw, 'renderPoints')
+                )
+            ),
+            usage: new AccountUsageOverview(
+                enabled: $this->bool($usageRaw, 'enabled', false),
+                requestsTotal: $this->int($usageRaw, 'requestsTotal'),
+                requestsToday: $this->int($usageRaw, 'requestsToday'),
+                lastRequestAtMs: $this->nullableInt($usageRaw, 'lastRequestAtMs'),
+                artifactCount: $this->int($usageRaw, 'artifactCount'),
+                artifactBytes: $this->int($usageRaw, 'artifactBytes'),
+                totalDurationMs: $this->int($usageRaw, 'totalDurationMs'),
+                totalAiRoundtripMs: $this->int($usageRaw, 'totalAiRoundtripMs'),
+                byRequestKind: $this->accountUsageBuckets($this->array($usageRaw, 'byRequestKind', []), 'requestKind'),
+                byResultStatus: $this->accountUsageBuckets($this->array($usageRaw, 'byResultStatus', []), 'resultStatus')
+            ),
+            capabilities: new AccountCapabilities(
+                screening: $this->bool($capabilitiesRaw, 'screening', false),
+                renderUrl: $this->bool($capabilitiesRaw, 'renderUrl', false),
+                renderHtml: $this->bool($capabilitiesRaw, 'renderHtml', false),
+                artifactCdn: $this->bool($capabilitiesRaw, 'artifactCdn', false)
+            ),
+            routing: $routing,
+            raw: $payload
+        );
+    }
+
+    /**
+     * @param array<string, mixed>|list<mixed> $rows
+     * @return list<AccountUsageBucket>
+     */
+    private function accountUsageBuckets(array $rows, string $labelKey): array
+    {
+        $buckets = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                throw new UnexpectedResponseException('Usage bucket must be an object.');
+            }
+            $buckets[] = new AccountUsageBucket(
+                value: $this->string($row, $labelKey),
+                requests: $this->int($row, 'requests')
+            );
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
     private function jobStatus(array $payload): JobStatus
     {
         $statusRaw = strtolower($this->string($payload, 'status'));
@@ -579,6 +679,19 @@ final class SiteScreenClient
     }
 
     /** @param array<string, mixed> $payload */
+    private function nullableInt(array $payload, string $key): ?int
+    {
+        if (!array_key_exists($key, $payload) || $payload[$key] === null) {
+            return null;
+        }
+        if (!is_int($payload[$key])) {
+            throw new UnexpectedResponseException(sprintf('Field "%s" must be an integer or null.', $key));
+        }
+
+        return $payload[$key];
+    }
+
+    /** @param array<string, mixed> $payload */
     private function bool(array $payload, string $key, bool $default): bool
     {
         if (!array_key_exists($key, $payload)) {
@@ -606,6 +719,24 @@ final class SiteScreenClient
         }
 
         return $payload[$key];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @return list<string>
+     */
+    private function stringList(array $payload, string $key): array
+    {
+        $items = $this->array($payload, $key, []);
+        $strings = [];
+        foreach ($items as $item) {
+            if (!is_string($item)) {
+                throw new UnexpectedResponseException(sprintf('Field "%s" must be a list of strings.', $key));
+            }
+            $strings[] = $item;
+        }
+
+        return $strings;
     }
 
     /**

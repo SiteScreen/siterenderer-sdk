@@ -5,7 +5,7 @@ PHP SDK for the current SiteScreen public API.
 ## Installation
 
 ```bash
-composer require sitescreen/siterenderer:^2.0
+composer require sitescreen/siterenderer:^2.1
 ```
 
 The current SDK line targets `api.sitescreen.io`. It is not API-compatible with
@@ -15,6 +15,7 @@ The SDK targets the public SiteScreen HTTP API:
 
 - `GET /health`
 - `GET /v1/me`
+- `GET /v1/account`
 - `GET /v1/render/presets`
 - `POST /v1/screen`
 - `POST /v1/screen/wait`
@@ -36,6 +37,24 @@ Authorization: Bearer <api_key>
 
 Target URLs and `baseUrl` values must use `http` or `https`, include a host, and
 must not contain URL credentials.
+
+## Account And Billing
+
+Use `getAccount()` to validate the API key and inspect current point balance,
+usage counters, pricing, and feature capabilities:
+
+```php
+$account = $client->getAccount();
+
+echo $account->apiKey->id . PHP_EOL;
+echo $account->billing->balancePoints . ' ' . $account->billing->currency . PHP_EOL;
+echo 'screen=' . $account->billing->pricing->screenPoints . PHP_EOL;
+echo 'render=' . $account->billing->pricing->renderPoints . PHP_EOL;
+```
+
+The public API charges accepted screening and render requests in account
+points. If the key has insufficient balance, paid work fails with `ApiException`
+and HTTP status `402`.
 
 ## Screening
 
