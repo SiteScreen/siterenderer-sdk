@@ -9,6 +9,9 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
+use SiteScreen\SiteRenderer\DTO\ScreenUrlWaitRequest;
+use SiteScreen\SiteRenderer\Exception\ApiErrorCode;
+use SiteScreen\SiteRenderer\Exception\ApiException;
 use SiteScreen\SiteRenderer\Exception\ValidationException;
 use SiteScreen\SiteRenderer\SiteScreenClient;
 
@@ -105,5 +108,53 @@ final class SiteScreenClientTest extends TestCase
         self::assertSame('screen', $account->usage->byRequestKind[0]->value);
         self::assertSame(2, $account->usage->byRequestKind[0]->requests);
         self::assertTrue($account->capabilities->renderHtml);
+    }
+
+    public function testApiExceptionClassifiesUrlPolicyErrors(): void
+    {
+        $mock = new MockHandler([
+            new Response(
+                403,
+                ['Content-Type' => 'application/json'],
+                json_encode([
+                    'ok' => false,
+                    'code' => 'target_not_allowed',
+                    'error' => 'IP address 127.0.0.1 is not public',
+                ], JSON_THROW_ON_ERROR)
+            ),
+        ]);
+        $client = new SiteScreenClient(
+            apiKey: 'test-key',
+            httpClient: new Client(['handler' => HandlerStack::create($mock)])
+        );
+
+        try {
+            $client->screenUrlAndWait(new ScreenUrlWaitRequest(url: 'https://127.0.0.1'));
+            self::fail('Expected ApiException.');
+        } catch (ApiException $e) {
+            self::assertSame(403, $e->statusCode);
+            self::assertSame('target_not_allowed', $e->apiCode);
+            self::assertSame(ApiErrorCode::TargetNotAllowed, $e->knownApiCode());
+            self::assertTrue($e->isUrlPolicyViolation());
+            self::assertTrue($e->isTargetRejected());
+            self::assertFalse($e->isAuthenticationError());
+            self::assertSame('IP address 127.0.0.1 is not public', $e->getMessage());
+        }
+    }
+
+    public function testApiExceptionUsesPlainTextResponseMessage(): void
+    {
+        $mock = new MockHandler([
+            new Response(422, ['Content-Type' => 'text/plain'], 'plain validation error'),
+        ]);
+        $client = new SiteScreenClient(
+            apiKey: 'test-key',
+            httpClient: new Client(['handler' => HandlerStack::create($mock)])
+        );
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('plain validation error');
+
+        $client->screenUrlAndWait(new ScreenUrlWaitRequest(url: 'https://example.com'));
     }
 }

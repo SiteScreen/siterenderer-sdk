@@ -560,11 +560,21 @@ final class SiteScreenClient
     {
         $message = $defaultMessage;
         $body = trim($response['body']);
+        $apiCode = null;
+        $responseJson = null;
 
         if ($body !== '') {
             $decoded = json_decode($body, true);
-            if (is_array($decoded) && isset($decoded['error']) && is_string($decoded['error'])) {
-                $message = $decoded['error'];
+            if (is_array($decoded)) {
+                $responseJson = $decoded;
+                if (isset($decoded['error']) && is_string($decoded['error'])) {
+                    $message = $decoded['error'];
+                }
+                if (isset($decoded['code']) && is_string($decoded['code'])) {
+                    $apiCode = $decoded['code'];
+                }
+            } else {
+                $message = $body;
             }
         }
 
@@ -572,7 +582,9 @@ final class SiteScreenClient
             message: $message,
             statusCode: $response['status'],
             responseBody: $response['body'],
-            headers: $response['headers']
+            headers: $response['headers'],
+            apiCode: $apiCode,
+            responseJson: $responseJson
         );
     }
 

@@ -9,11 +9,14 @@ use SiteScreen\SiteRenderer\DTO\ContentType;
 use SiteScreen\SiteRenderer\DTO\DocumentOptions;
 use SiteScreen\SiteRenderer\DTO\DocumentPdfMode;
 use SiteScreen\SiteRenderer\DTO\DocumentSignatureBlockOptions;
+use SiteScreen\SiteRenderer\DTO\JobStatus;
 use SiteScreen\SiteRenderer\DTO\PdfOptions;
 use SiteScreen\SiteRenderer\DTO\RenderHtmlWaitRequest;
 use SiteScreen\SiteRenderer\DTO\RenderLimits;
 use SiteScreen\SiteRenderer\DTO\RenderMode;
 use SiteScreen\SiteRenderer\DTO\RenderUrlWaitRequest;
+use SiteScreen\SiteRenderer\DTO\RoutingInfo;
+use SiteScreen\SiteRenderer\DTO\ScreeningJobInfo;
 use SiteScreen\SiteRenderer\Exception\NotImplementedYetException;
 use SiteScreen\SiteRenderer\Exception\ValidationException;
 
@@ -125,5 +128,40 @@ final class DtoContractTest extends TestCase
         $this->expectException(ValidationException::class);
 
         new RenderUrlWaitRequest(url: 'https://user:pass@example.com/');
+    }
+
+    public function testBrowserSecurityPolicyCanBeReadFromScreeningReport(): void
+    {
+        $job = new ScreeningJobInfo(
+            jobId: '11111111-1111-4111-8111-111111111111',
+            status: JobStatus::DONE,
+            error: null,
+            report: [
+                'browser' => [
+                    'securityPolicy' => [
+                        'requestGuardEnabled' => true,
+                        'allowedPorts' => [80, 443, 8080],
+                        'blockedRequests' => [
+                            [
+                                'url' => 'http://127.0.0.1/admin',
+                                'reason' => 'IP address 127.0.0.1 is not public',
+                                'resourceType' => 'document',
+                                'isNavigation' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            routing: new RoutingInfo(routedNode: 'node-1', nodeId: 'node-1')
+        );
+
+        $policy = $job->browserSecurityPolicy();
+
+        self::assertNotNull($policy);
+        self::assertTrue($policy->requestGuardEnabled);
+        self::assertSame([80, 443, 8080], $policy->allowedPorts);
+        self::assertSame('http://127.0.0.1/admin', $policy->blockedRequests[0]->url);
+        self::assertSame('IP address 127.0.0.1 is not public', $policy->blockedRequests[0]->reason);
+        self::assertTrue($policy->blockedRequests[0]->isNavigation);
     }
 }

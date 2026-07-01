@@ -5,7 +5,7 @@ PHP SDK for the current SiteScreen public API.
 ## Installation
 
 ```bash
-composer require sitescreen/siterenderer:^2.1
+composer require sitescreen/siterenderer:^2.2
 ```
 
 The current SDK line targets `api.sitescreen.io`. It is not API-compatible with
@@ -38,7 +38,31 @@ Authorization: Bearer <api_key>
 Target URLs and `baseUrl` values must use `http` or `https`, include a host, and
 must not contain URL credentials.
 
-## Account And Billing
+## URL Policy Errors
+
+The public API also rejects unsafe or non-actionable targets before queueing
+paid work: malformed URLs, placeholder/non-public TLDs, local/private IP
+addresses, non-public hostnames, and ports outside the SiteScreen allowlist. These
+failures are surfaced as `ApiException` with machine-readable `apiCode` values:
+
+- `invalid_url`;
+- `unsupported_target`;
+- `target_not_allowed`.
+
+```php
+use SiteScreen\SiteRenderer\DTO\ScreenUrlWaitRequest;
+use SiteScreen\SiteRenderer\Exception\ApiException;
+
+try {
+    $client->screenUrlAndWait(new ScreenUrlWaitRequest(url: 'https://example.invalid'));
+} catch (ApiException $e) {
+    if ($e->isUrlPolicyViolation()) {
+        echo $e->apiCode . ': ' . $e->getMessage() . PHP_EOL;
+    }
+}
+```
+
+## Account and Billing
 
 Use `getAccount()` to validate the API key and inspect current point balance,
 usage counters, pricing, and feature capabilities:
@@ -109,6 +133,16 @@ echo $classification?->contentLanguage . PHP_EOL;
 `siteType`, `primaryTopic`, `secondaryTopics`, `businessModel`, `audience`,
 `geoScope`, `contentLanguage`, `safetyRisk`, `sensitiveFlags`, and
 `normalizedTags`.
+
+Browser-side request guard telemetry is available through a typed helper:
+
+```php
+$policy = $job?->browserSecurityPolicy();
+
+foreach ($policy?->blockedRequests ?? [] as $blocked) {
+    echo $blocked->url . ' -> ' . $blocked->reason . PHP_EOL;
+}
+```
 
 ## URL Rendering
 

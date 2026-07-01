@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- Added `ApiErrorCode` and richer `ApiException` helpers for URL/target policy
+  failures: `invalid_url`, `unsupported_target`, and `target_not_allowed`.
+- Added typed browser request-guard telemetry DTOs and
+  `ScreeningJobInfo::browserSecurityPolicy()`.
+- Improved plain-text API error handling.
+
 ## 2.1.0
 
 - Added typed `getAccount()` support for `GET /v1/account`.

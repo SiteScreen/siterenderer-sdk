@@ -40,4 +40,19 @@ final class ScreeningJobInfo
     {
         return $this->aiVerdict()?->classification;
     }
+
+    public function browserSecurityPolicy(): ?BrowserSecurityPolicy
+    {
+        $browser = $this->report['browser'] ?? null;
+        if (!is_array($browser)) {
+            return null;
+        }
+
+        $securityPolicy = $browser['securityPolicy'] ?? null;
+        if (!is_array($securityPolicy)) {
+            return null;
+        }
+
+        return BrowserSecurityPolicy::fromArray($securityPolicy);
+    }
 }
